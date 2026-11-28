@@ -1,0 +1,20 @@
+name: mac-build
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24", cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm tauri build --target aarch64-apple-darwin --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'
+        env:
+          AIX_EXTENSION_TARGET: osx_arm64
+      - run: tar -czf ec.tar.gz -C "src-tauri/target/aarch64-apple-darwin/release/bundle/macos" .
+      - uses: actions/upload-artifact@v4
+        with: { name: en-croissant-mac, path: ec.tar.gz }
